@@ -5,7 +5,7 @@ import { formatAmount } from '../../engine/money';
 import { formatDate } from '../../engine/period';
 import { MONTH_NAMES } from '../../engine/registers';
 import { sampleDoc } from '../../engine/sample';
-import type { TaxTag } from '../../engine/types';
+import type { Entry, TaxTag } from '../../engine/types';
 import { uid } from '../../engine/uid';
 import { useT } from '../../i18n/useT';
 import { actions, useApp } from '../../store/store';
@@ -34,28 +34,37 @@ export function JournalPage() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [showTemplates, setShowTemplates] = useState(false);
 
-  const rows = useMemo(() => {
+  /** The page's filters: month, source and search. */
+  const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const digits = q.replace(/\s/g, '');
     const ym = month ? `${doc.year}-${String(month).padStart(2, '0')}` : '';
-    return doc.entries
-      .map((e, i) => ({ e, i }))
-      .filter(({ e }) => {
-        if (ym && !e.date.startsWith(ym)) return false;
-        if ((source === 'auto' && !e.auto) || (source === 'manual' && e.auto)) return false;
-        if (!q) return true;
-        return (
-          e.text.toLowerCase().includes(q) ||
-          (e.doc ?? '').toLowerCase().includes(q) ||
-          e.debit.startsWith(q) ||
-          e.credit.startsWith(q) ||
-          (digits !== '' && /^\d+$/.test(digits) && String(Math.round(e.amount / 100)).includes(digits)) ||
-          formatDate(e.date).includes(q)
-        );
-      })
-      .sort((a, b) => a.e.date.localeCompare(b.e.date) || a.i - b.i)
-      .map((x) => x.e);
-  }, [doc.entries, doc.year, query, source, month]);
+    return (e: Entry) => {
+      if (ym && !e.date.startsWith(ym)) return false;
+      if ((source === 'auto' && !e.auto) || (source === 'manual' && e.auto)) return false;
+      if (!q) return true;
+      return (
+        e.text.toLowerCase().includes(q) ||
+        (e.doc ?? '').toLowerCase().includes(q) ||
+        e.debit.startsWith(q) ||
+        e.credit.startsWith(q) ||
+        (digits !== '' && /^\d+$/.test(digits) && String(Math.round(e.amount / 100)).includes(digits)) ||
+        formatDate(e.date).includes(q)
+      );
+    };
+  }, [doc.year, query, source, month]);
+  const rows = useMemo(
+    () =>
+      doc.entries
+        .map((e, i) => ({ e, i }))
+        .filter(({ e }) => visible(e))
+        .sort((a, b) => a.e.date.localeCompare(b.e.date) || a.i - b.i)
+        .map((x) => x.e),
+    [doc.entries, visible],
+  );
+  // the new-entry row is at the bottom, so the latest rows are the ones shown; earlier ones open above
+  const hidden = Math.max(0, rows.length - limit);
+  const shownRows = hidden ? rows.slice(hidden) : rows;
 
   const setTax = (id: string, tag: TaxTag | undefined) =>
     actions.update((d) => {
@@ -174,7 +183,9 @@ export function JournalPage() {
 
       <div className="card card-pad">
         <JournalGrid
-          rows={rows.slice(0, limit)}
+          rows={shownRows}
+          first={hidden}
+          isVisible={visible}
           subs={doc.subaccounts}
           year={doc.year}
           picked={picked}
@@ -184,11 +195,11 @@ export function JournalPage() {
           onTax={setTax}
           draftDate={defaultDate(doc.year, month)}
           head={head}
-          more={
-            rows.length > limit ? (
+          before={
+            hidden ? (
               <div className="empty">
                 <button className="btn" onClick={() => setLimit(limit + 500)}>
-                  {t('Yana ko‘rsatish')} ({rows.length - limit})
+                  {t('Oldingi provodkalarni ko‘rsatish')} ({hidden})
                 </button>
               </div>
             ) : undefined

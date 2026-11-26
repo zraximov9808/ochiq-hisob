@@ -116,3 +116,15 @@ export function searchAccounts(q: string, subaccounts: SubAccount[], limit = 50)
   for (const s of subaccounts) if (hit(s)) out.push(findAccount(s.code, subaccounts)!);
   return out.slice(0, limit);
 }
+
+/**
+ * What is wrong with an account code typed into the journal, or null. Chart codes and subaccounts pass; other
+ * all-digit codes pass too (a company may keep its own chart, e.g. 6411) and are only marked. Letters and spaces
+ * are refused: a typo such as "511o" would otherwise land off the balance sheet.
+ */
+export function entryCodeProblem(code: string, subs: SubAccount[]): string | null {
+  const c = code.trim();
+  if (!c) return 'Hisobvaraqni kiriting';
+  if (isKnownAccount(c, subs)) return null;
+  return /^\d{3,4}(\.\d{1,3})*$/.test(c) ? null : 'Hisobvaraq kodi noto‘g‘ri';
+}

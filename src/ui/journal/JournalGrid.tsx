@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { editedEntry, removeEntry } from '../../auto/apply';
 import { AUTO_KIND_LABEL, autoKind } from '../../auto/labels';
-import { findAccount, isChartCode, isKnownAccount, synthetic } from '../../engine/accounts';
+import { entryCodeProblem, findAccount, isChartCode, isKnownAccount, synthetic } from '../../engine/accounts';
 import { parseAmount } from '../../engine/money';
 import { formatDate, parseShortDate } from '../../engine/period';
 import { TAX_LINES, TAX_LINE_BY_ID } from '../../engine/taxLines';
@@ -10,6 +10,7 @@ import type { Entry, SubAccount, TaxTag } from '../../engine/types';
 import { uid } from '../../engine/uid';
 import { useT } from '../../i18n/useT';
 import { actions, getState } from '../../store/store';
+import { toast } from '../components/common';
 
 /** Editable columns, left to right, as on the paper journal (columns 2–7). */
 const COLS = ['date', 'doc', 'text', 'amount', 'debit', 'credit'] as const;
@@ -27,8 +28,6 @@ interface Draft {
 
 /** So'm with two decimals, as on the paper journal (40 000 000,00). */
 const som2 = (tiyin: number) => (tiyin / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const CODE = /^[0-9A-Za-zА-Яа-яЁё]+(\.[0-9A-Za-z]+)*$/;
 
 function focusCell(row: RowKey, col: number) {
   const el = document.querySelector<HTMLInputElement>(`[data-cell="${row}:${col}"]`);
@@ -54,6 +53,12 @@ function Cell(p: {
   title?: string;
   placeholder?: string;
   inputMode?: 'decimal' | 'numeric' | 'text';
+  /** Ctrl+Z / Ctrl+Y act on the journal (off in a half-typed new row: there they would undo the last saved entry). */
+  appUndo?: boolean;
+  /** Marked wrong from outside (the new row after a failed save). */
+  invalid?: boolean;
+  /** A rejected value's message, for the line under the table. */
+  onError?: (message: string) => void;
 }) {
   const [text, setText] = useState(p.value);
   const [err, setErr] = useState('');
@@ -63,7 +68,8 @@ function Cell(p: {
   /** Text already handed over for the current value: Enter and the blur after it must not send it twice. */
   const sent = useRef<string | null>(null);
   useEffect(() => {
-    if (!focused || text === shown.current || text === sent.current) {
+    // a rejected value stays (red) after the cell is left, until Esc or a value that is accepted
+    if ((!focused && !err) || text === shown.current || text === sent.current) {
       setText(p.value);
       setErr('');
     }
@@ -78,13 +84,14 @@ function Cell(p: {
     }
     const e = p.onCommit(text);
     setErr(e ?? '');
-    if (!e) sent.current = text;
+    if (e) p.onError?.(e);
+    else sent.current = text;
     return !e;
   };
   return (
     <input
       data-cell={`${p.row}:${p.col}`}
-      className={`cell ${p.className ?? ''} ${err ? 'bad' : ''}`}
+      className={`cell ${p.className ?? ''} ${err || p.invalid ? 'bad' : ''}`}
       value={text}
       title={err || p.title}
       list={p.list}
@@ -99,9 +106,11 @@ function Cell(p: {
       onKeyDown={(e) => {
         // with nothing typed in this cell, Ctrl+Z / Ctrl+Y undo and redo the journal, as in a spreadsheet
         const k = e.key.toLowerCase();
-        if ((e.ctrlKey || e.metaKey) && (text === p.value || text === sent.current) && (k === 'z' || k === 'я' || k === 'y')) {
+        const redoKey = k === 'y' || k === 'н' || e.code === 'KeyY';
+        const undoKey = k === 'z' || k === 'я' || e.code === 'KeyZ';
+        if ((e.ctrlKey || e.metaKey) && p.appUndo !== false && (text === p.value || text === sent.current) && (undoKey || redoKey)) {
           e.preventDefault();
-          if (k === 'y' || e.shiftKey) actions.redo();
+          if (redoKey || e.shiftKey) actions.redo();
           else actions.undo();
           return;
         }
@@ -136,6 +145,7 @@ function TaxCell({ e, onTax }: { e: Entry; onTax: (tag: TaxTag | undefined) => v
   return (
     <td className="tax-cell">
       <select
+        tabIndex={-1}
         className={def ? (def.annex === 1 ? 'inc' : 'exp') : 'none'}
         value={tag.line ?? ''}
         onChange={(ev) => onTax({ line: ev.target.value || null, manual: true, nonDeductible: tag.nonDeductible && ev.target.value.startsWith('e') })}
@@ -160,12 +170,12 @@ function TaxCell({ e, onTax }: { e: Entry; onTax: (tag: TaxTag | undefined) => v
         <span>{t(sub)}</span>
         {def?.annex === 2 && (
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center', color: tag.nonDeductible ? 'var(--warn)' : undefined }}>
-            <input type="checkbox" checked={!!tag.nonDeductible} onChange={(ev) => onTax({ line: tag.line, manual: true, nonDeductible: ev.target.checked })} />
+            <input type="checkbox" tabIndex={-1} checked={!!tag.nonDeductible} onChange={(ev) => onTax({ line: tag.line, manual: true, nonDeductible: ev.target.checked })} />
             {t('chegirilmaydi')}
           </label>
         )}
         {e.tax?.manual && !e.closing && (
-          <button className="link-num" style={{ fontWeight: 400 }} onClick={() => onTax(undefined)} title={t('Avtomatik tanlovga qaytarish')}>
+          <button className="link-num" tabIndex={-1} style={{ fontWeight: 400 }} onClick={() => onTax(undefined)} title={t('Avtomatik tanlovga qaytarish')}>
             {t('avto')}
           </button>
         )}
@@ -187,8 +197,12 @@ export interface JournalGridProps {
   draftDate: string;
   /** Title block above the table. */
   head: ReactNode;
-  /** Rows not shown because of the display limit. */
-  more?: ReactNode;
+  /** Earlier rows not shown because of the display limit (a button above the table). */
+  before?: ReactNode;
+  /** Number of rows before the first one shown, so T/r counts the whole list. */
+  first?: number;
+  /** Whether an entry passes the page's filters (month, search, source): a saved entry that does not is announced. */
+  isVisible?: (e: Entry) => boolean;
 }
 
 /** The journal as a spreadsheet: every cell edits in place; the last row adds an entry. */
@@ -199,11 +213,21 @@ export function JournalGrid(p: JournalGridProps) {
   const draftRef = useRef<Draft>(blank(p.draftDate));
   const [, redraw] = useState(0);
   const [error, setError] = useState('');
+  /** The new-row cell a failed save points at. */
+  const [draftErr, setDraftErr] = useState<Col | null>(null);
   const draft = draftRef.current;
   const setDraft = (patch: Partial<Draft>) => {
     draftRef.current = { ...draftRef.current, ...patch };
+    setDraftErr(null);
     redraw((n) => n + 1);
   };
+  const untouched = (d: Draft) => !d.doc.trim() && !d.text.trim() && !d.amount.trim() && !d.debit.trim() && !d.credit.trim();
+  // picking another month moves the new row's date there, unless something is already typed in it
+  useEffect(() => {
+    if (untouched(draftRef.current)) setDraft({ date: formatDate(p.draftDate) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.draftDate]);
+  const first = p.first ?? 0;
 
   const n = rows.length;
   const next = (row: RowKey, col: number) => {
@@ -258,7 +282,8 @@ export function JournalGrid(p: JournalGridProps) {
         return null;
       }
       default: {
-        if (!CODE.test(v)) return t('Hisobvaraq kodi noto‘g‘ri');
+        const problem = entryCodeProblem(v, subs);
+        if (problem) return t(problem);
         const other = col === 'debit' ? e.credit : e.debit;
         if (v === other.trim()) return t('Debet va kredit bir xil bo‘lmasligi kerak');
         update(e.id, { [col]: v });
@@ -274,6 +299,7 @@ export function JournalGrid(p: JournalGridProps) {
     const d = draftRef.current;
     const fail = (msg: string, col: Col) => {
       setError(t(msg));
+      setDraftErr(col);
       focusCell('d', COLS.indexOf(col));
     };
     const iso = parseShortDate(d.date, year);
@@ -283,14 +309,18 @@ export function JournalGrid(p: JournalGridProps) {
     if (!amount || amount <= 0) return fail('Summani kiriting.', 'amount');
     const debit = d.debit.trim();
     const credit = d.credit.trim();
-    if (!CODE.test(debit)) return fail('Debet hisobvarag‘ini kiriting.', 'debit');
-    if (!CODE.test(credit)) return fail('Kredit hisobvarag‘ini kiriting.', 'credit');
+    const dProblem = entryCodeProblem(debit, subs);
+    if (dProblem) return fail(`Debet: ${dProblem}.`, 'debit');
+    const cProblem = entryCodeProblem(credit, subs);
+    if (cProblem) return fail(`Kredit: ${cProblem}.`, 'credit');
     if (debit === credit) return fail('Debet va kredit bir xil bo‘lmasligi kerak.', 'credit');
     const entry: Entry = { id: uid(), date: iso, text: d.text.trim(), debit, credit, amount, ...(d.doc.trim() ? { doc: d.doc.trim() } : {}) };
     actions.update((doc) => {
       doc.entries.push(entry);
     });
     setError('');
+    setDraftErr(null);
+    if (p.isVisible && !p.isVisible(entry)) toast(`Provodka qo‘shildi (${formatDate(iso)}), lekin joriy filtrda ko‘rinmaydi`);
     draftRef.current = blank(iso);
     redraw((x) => x + 1);
     requestAnimationFrame(() => focusCell('d', 0));
@@ -334,6 +364,7 @@ export function JournalGrid(p: JournalGridProps) {
   return (
     <div className="register">
       {p.head}
+      {p.before}
       <div className="table-wrap">
         <table className="reg journal-grid">
           <colgroup>
@@ -351,7 +382,7 @@ export function JournalGrid(p: JournalGridProps) {
           <thead>
             <tr>
               <th rowSpan={2} className="pick">
-                <input type="checkbox" aria-label={t('Ko‘rsatilganlarning hammasini tanlash')} checked={allPicked} onChange={(ev) => p.onPickAll(ev.target.checked)} />
+                <input type="checkbox" tabIndex={-1} aria-label={t('Ko‘rsatilganlarning hammasini tanlash')} checked={allPicked} onChange={(ev) => p.onPickAll(ev.target.checked)} />
               </th>
               <th rowSpan={2}>{t('T/r')}</th>
               <th rowSpan={2}>{t('Sana')}</th>
@@ -381,10 +412,10 @@ export function JournalGrid(p: JournalGridProps) {
               return (
                 <tr key={e.id} className={p.picked.has(e.id) ? 'picked' : undefined}>
                   <td className="pick">
-                    <input type="checkbox" aria-label={t('Tanlash')} checked={p.picked.has(e.id)} onChange={() => p.onPick(e.id)} />
+                    <input type="checkbox" tabIndex={-1} aria-label={t('Tanlash')} checked={p.picked.has(e.id)} onChange={() => p.onPick(e.id)} />
                   </td>
                   <td className="n">
-                    {i + 1}
+                    {first + i + 1}
                     {e.auto && (
                       <span
                         className="auto-mark"
@@ -405,6 +436,7 @@ export function JournalGrid(p: JournalGridProps) {
                           col={c}
                           value={value}
                           onCommit={(text) => commitStored(e, col, text)}
+                          onError={(m) => setError(`${first + i + 1}-qator: ${m}`)}
                           onEnter={() => next(i, c)}
                           onVertical={(dir) => vertical(i, c, dir)}
                           list={code ? 'accounts-list' : undefined}
@@ -419,6 +451,7 @@ export function JournalGrid(p: JournalGridProps) {
                   <td className="del">
                     <button
                       className="icon-btn"
+                      tabIndex={-1}
                       aria-label={t('O‘chirish')}
                       title={t('Provodkani o‘chirish (Ctrl+Z — qaytarish)')}
                       onClick={() =>
@@ -435,7 +468,7 @@ export function JournalGrid(p: JournalGridProps) {
             })}
             <tr className="draft">
               <td className="pick" />
-              <td className="n">{n + 1}</td>
+              <td className="n">{first + n + 1}</td>
               {COLS.map((col, c) => {
                 const code = col === 'debit' || col === 'credit';
                 return (
@@ -448,6 +481,8 @@ export function JournalGrid(p: JournalGridProps) {
                         setDraft({ [col]: text } as Partial<Draft>);
                         return null;
                       }}
+                      appUndo={untouched(draft)}
+                      invalid={draftErr === col}
                       onEnter={() => (c === COLS.length - 1 ? save() : next('d', c))}
                       onVertical={(dir) => vertical('d', c, dir)}
                       list={code ? 'accounts-list' : undefined}
@@ -471,7 +506,6 @@ export function JournalGrid(p: JournalGridProps) {
           </tbody>
         </table>
       </div>
-      {p.more}
       <div className="grid-foot small">
         {error ? (
           <span className="err-text" role="alert">
