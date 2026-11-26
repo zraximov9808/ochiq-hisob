@@ -27,6 +27,11 @@ const split = (net: number) => (net >= 0 ? [net, 0] : [0, -net]);
 /** Aylanma-saldo vedomosti: expanded balances per synthetic account with its subaccounts. */
 export function buildTrialBalance(doc: Doc, quarter: Quarter): TrialBalance {
   const { from, to } = periodRange(doc.year, quarter);
+  return trialBalanceFor(doc, from, to);
+}
+
+/** The same statement for any dates within the year (a month, for the registers). */
+export function trialBalanceFor(doc: Doc, from: string, to: string): TrialBalance {
   const ledger = buildLedger(doc, from, to);
   const bySyn = new Map<string, TBRow[]>();
   for (const [code, r] of ledger) {
