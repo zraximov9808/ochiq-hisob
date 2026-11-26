@@ -54,6 +54,19 @@ test('reads the source document column', () => {
   ]);
 });
 
+test('the journal’s own Excel export reads back without complaints (number row and Jami row skipped)', () => {
+  const r = parseJournalRows([
+    ['NAMUNA SAVDO'],
+    ['T/r', 'Sana', 'Boshlang‘ich hisob hujjatining nomi va raqami', 'Operatsiyaning mazmuni', 'Summa', 'Schyotlar korrespondensiyasi', null],
+    [null, null, null, null, null, 'debet', 'kredit'],
+    [1, 2, 3, 4, 5, 6, 7],
+    [1, '03.01.2026', 'T/t №101', 'To‘lov', 40000000, '6010', '5110'],
+    ['', '', '', 'Jami', 40000000, '', ''],
+  ]);
+  expect(r.errors).toEqual([]);
+  expect(r.entries).toHaveLength(1);
+});
+
 describe('parseOpeningRows', () => {
   test('reads account, debit and credit balances', () => {
     const r = parseOpeningRows([

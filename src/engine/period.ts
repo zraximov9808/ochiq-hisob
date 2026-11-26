@@ -19,7 +19,6 @@ export function formatDate(iso: string): string {
   return `${d}.${m}.${y}`;
 }
 
-/** Accepts dd.mm.yyyy, dd/mm/yyyy or yyyy-mm-dd; returns ISO or null. */
 /** A date typed in the journal grid: "3.1", "03.01", "03.01.26" or a full date; the year defaults to the document's. */
 export function parseShortDate(input: string, year: number): string | null {
   const s = input.trim();
@@ -29,6 +28,7 @@ export function parseShortDate(input: string, year: number): string | null {
   return parseDate(`${m[1]}.${m[2]}.${y}`);
 }
 
+/** Accepts dd.mm.yyyy, dd/mm/yyyy or yyyy-mm-dd; returns ISO or null. */
 export function parseDate(input: string): string | null {
   const s = input.trim();
   let y: number, m: number, d: number;

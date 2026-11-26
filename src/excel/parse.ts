@@ -18,11 +18,20 @@ const norm = (v: Cell) => String(v ?? '').trim().toLowerCase();
 function findHeader(rows: Cell[][], need: Record<string, RegExp>, optional: Record<string, RegExp> = {}) {
   for (let r = 0; r < Math.min(rows.length, 25); r++) {
     const cols: Record<string, number> = {};
-    rows[r].forEach((cell, c) => {
-      const s = norm(cell);
-      for (const [k, re] of Object.entries({ ...need, ...optional })) if (cols[k] === undefined && re.test(s)) cols[k] = c;
-    });
-    if (Object.keys(need).every((k) => cols[k] !== undefined)) return { row: r, cols };
+    let second = false;
+    const scan = (row: Cell[] | undefined, isSecond: boolean) =>
+      row?.forEach((cell, c) => {
+        const s = norm(cell);
+        for (const [k, re] of Object.entries({ ...need, ...optional }))
+          if (cols[k] === undefined && re.test(s)) {
+            cols[k] = c;
+            if (isSecond) second = true;
+          }
+      });
+    scan(rows[r], false);
+    // a two-line header ("Schyotlar korrespondensiyasi" above "debet | kredit"): the data starts after both lines
+    if (!Object.keys(need).every((k) => cols[k] !== undefined)) scan(rows[r + 1], true);
+    if (Object.keys(need).every((k) => cols[k] !== undefined)) return { row: second ? r + 1 : r, cols };
   }
   return null;
 }
@@ -62,6 +71,11 @@ export function parseJournalRows(rows: Cell[][]): { entries: ParsedEntry[]; erro
   for (let r = head.row + 1; r < rows.length; r++) {
     const row = rows[r];
     if (!row || row.every((c) => norm(c) === '')) continue;
+    // rows of a printed journal that are not entries: the column numbers, totals, header leftovers
+    const filled = row.filter((c) => norm(c) !== '');
+    if (filled.length >= 4 && filled.every((c, i) => Number(c) === i + 1)) continue;
+    if (row.some((c) => /^(jami|жами|итого|всего)$/.test(norm(c)))) continue;
+    if (norm(row[head.cols.date]) === '' && norm(row[head.cols.amount]) === '') continue;
     const date = cellDate(row[head.cols.date]);
     const debit = cellCode(row[head.cols.debit]);
     const credit = cellCode(row[head.cols.credit]);

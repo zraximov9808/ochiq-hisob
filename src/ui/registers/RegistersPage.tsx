@@ -73,9 +73,9 @@ function Checks({ items }: { items: Array<[boolean, string]> }) {
 }
 
 /** Balances and turnover of all accounts, with the three checks and signatures (sample: "jamlanma qaydnomasi"). */
-function StatementView({ doc, from, to, unit, label }: { doc: Doc; from: string; to: string; unit: Unit; label: string }) {
+function StatementView(p: { doc: Doc; from: string; to: string; unit: Unit; label: string; subs: boolean; onSubs: (on: boolean) => void }) {
+  const { doc, from, to, unit, label, subs } = p;
   const t = useT();
-  const [subs, setSubs] = useState(false);
   const tb = useMemo(() => trialBalanceFor(doc, from, to), [doc, from, to]);
   const ok = statementChecks(tb);
   const T = tb.totals;
@@ -90,7 +90,7 @@ function StatementView({ doc, from, to, unit, label }: { doc: Doc; from: string;
         ]}
       />
       <label className="small" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', marginBottom: 8 }}>
-        <input type="checkbox" checked={subs} onChange={(e) => setSubs(e.target.checked)} />
+        <input type="checkbox" checked={subs} onChange={(e) => p.onSubs(e.target.checked)} />
         {t('Subschyotlarni ko‘rsatish')}
       </label>
       <div className="table-wrap">
@@ -384,11 +384,14 @@ export function RegistersPage({ initial = 'book' }: { initial?: RegisterTab }) {
   const [accText, setAccText] = useState(account);
   /** "m1"…"m12" for a month, "q1"…"q4" for the cumulative periods. */
   const [period, setPeriod] = useState(`q${ui.quarter}`);
+  /** Summary statement: subaccounts under their account (on screen and in Excel). */
+  const [subs, setSubs] = useState(false);
 
   const opts: RegisterOpts = {
     kind: tab as RegisterKind,
     account,
     unit,
+    subs,
     ...(period.startsWith('m') ? { month: Number(period.slice(1)) } : { quarter: Number(period.slice(1)) as Quarter }),
   };
   const sel = opts.month ? { kind: 'month' as const, month: opts.month } : { kind: 'quarter' as const, quarter: opts.quarter! };
@@ -477,7 +480,7 @@ export function RegistersPage({ initial = 'book' }: { initial?: RegisterTab }) {
         {tab === 'book' && <BookView doc={doc} account={account} from={from} to={to} unit={unit} label={label} />}
         {tab === 'chess' && <ChessView doc={doc} from={from} to={to} unit={unit} label={label} />}
         {tab === 'monthly' && <MonthlyView doc={doc} account={account} unit={unit} />}
-        {tab === 'statement' && <StatementView doc={doc} from={from} to={to} unit={unit} label={label} />}
+        {tab === 'statement' && <StatementView doc={doc} from={from} to={to} unit={unit} label={label} subs={subs} onSubs={setSubs} />}
       </div>
     </div>
   );

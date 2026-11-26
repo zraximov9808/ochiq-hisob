@@ -61,9 +61,9 @@ export async function buildAllWorkbook(doc: Doc, quarter: Quarter, r: Report, tr
   for (const group of ['balance', 'income', 'tax'] as const) await buildFormsWorkbook(group, doc, quarter, r, tr, wb);
 
   const tb = buildTrialBalance(doc, quarter);
-  const ws = wb.addWorksheet(tr('Aylanma-saldo'));
+  const ws = wb.addWorksheet(tr('Jamlanma qaydnoma'));
   ws.columns = [{ width: 12 }, { width: 50 }, ...Array.from({ length: 6 }, () => ({ width: 18 }))];
-  let n = header(ws, tr('AYLANMA-SALDO QAYDNOMASI'), [[tr('Davr'), `${formatDate(tb.period.from)} – ${formatDate(tb.period.to)}`], [tr('O‘lchov birligi'), tr('so‘m')]], 8);
+  let n = header(ws, tr('JAMLANMA QAYDNOMA (AYLANMA-SALDO)'), [[tr('Davr'), `${formatDate(tb.period.from)} – ${formatDate(tb.period.to)}`], [tr('O‘lchov birligi'), tr('so‘m')]], 8);
   tableHead(ws, n++, [tr('Hisobvaraq'), tr('Nomi'), tr('Boshlang‘ich Dt'), tr('Boshlang‘ich Kt'), tr('Aylanma Dt'), tr('Aylanma Kt'), tr('Oxirgi Dt'), tr('Oxirgi Kt')]);
   for (const row of tb.rows) {
     const r2 = ws.getRow(n++);
@@ -77,11 +77,12 @@ export async function buildAllWorkbook(doc: Doc, quarter: Quarter, r: Report, tr
   for (let i = 3; i <= 8; i++) tot.getCell(i).numFmt = SOM;
 
   const j = wb.addWorksheet(tr('Jurnal'));
-  j.columns = [{ header: tr('Sana'), width: 12 }, { header: tr('Mazmun'), width: 50 }, { header: tr('Debet'), width: 10 }, { header: tr('Kredit'), width: 10 }, { header: tr('Summa'), width: 20 }];
+  // the same columns the journal import reads back, with the source document
+  j.columns = [{ header: tr('Sana'), width: 12 }, { header: tr('Hujjat'), width: 22 }, { header: tr('Mazmun'), width: 50 }, { header: tr('Debet'), width: 10 }, { header: tr('Kredit'), width: 10 }, { header: tr('Summa'), width: 20 }];
   j.getRow(1).font = { bold: true };
   for (const e of [...doc.entries].sort((a, b) => a.date.localeCompare(b.date))) {
-    const row = j.addRow([formatDate(e.date), e.text, e.debit, e.credit, so(e.amount)]);
-    row.getCell(5).numFmt = SOM;
+    const row = j.addRow([formatDate(e.date), e.doc ?? '', e.text, e.debit, e.credit, so(e.amount)]);
+    row.getCell(6).numFmt = SOM;
   }
 
   const o = wb.addWorksheet(tr('Yil boshi qoldiqlari'));
