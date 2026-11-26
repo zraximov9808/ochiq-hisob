@@ -4,6 +4,8 @@ import { M, entry, referenceDoc } from '../engine/testDoc';
 import { setFormName, setFormValue } from '../forms/values';
 import { toCyrillic } from '../i18n/translit';
 import { buildFormsWorkbook } from './formWorkbook';
+import { buildRegisterWorkbook } from './registerWorkbook';
+import { januarySample } from '../engine/testDoc';
 import { parseJournalRows, parseOpeningRows } from './parse';
 import { buildFormWorkbook } from './workbooks';
 
@@ -153,5 +155,45 @@ describe('buildFormsWorkbook', () => {
     expect(wb.worksheets.map((w) => w.name)).toEqual(['2-шакл', '2-шакл бюджет']);
     expect(codesOf(wb.worksheets[0])['010']).toEqual([null, 'x', null, 'x']);
     expect(codesOf(wb.worksheets[1])['280']).toEqual([5_000, null]);
+  });
+});
+
+describe('registers in the sample layout', () => {
+  const values = (ws: import('exceljs').Worksheet) => {
+    const out: unknown[][] = [];
+    ws.eachRow((row) => out.push(Array.from({ length: ws.columnCount }, (_, i) => row.getCell(i + 1).value ?? null)));
+    return out;
+  };
+
+  test('journal sheet has the 7 numbered columns and the document column', async () => {
+    const doc = januarySample();
+    const wb = await buildRegisterWorkbook({ kind: 'journal', month: 1 }, doc, (s) => s);
+    const rows = values(wb.worksheets[0]);
+    expect(rows.some((r) => r.slice(0, 7).join(',') === '1,2,3,4,5,6,7')).toBe(true);
+    const first = rows.find((r) => r[2] === 'T/t №101')!;
+    expect(first).toEqual([1, '03.01.2026', 'T/t №101', 'Mol yetkazib beruvchiga to‘lov', 40_000_000, '6010', '5110']);
+    expect(rows.flat()).toContain('2026 yil yanvar oyi uchun');
+  });
+
+  test('summary statement sheet: totals on top and the three checks', async () => {
+    const doc = januarySample();
+    const wb = await buildRegisterWorkbook({ kind: 'statement', month: 1, unit: 'ming' }, doc, (s) => s);
+    const rows = values(wb.worksheets[0]);
+    const flat = rows.flat().map(String);
+    expect(flat).toEqual(expect.arrayContaining(['✓ boshlang‘ich teng', '✓ aylanma teng', '✓ oxirgi qoldiq teng']));
+    const total = rows.find((r) => r.includes('JAMI'))!;
+    expect(total.filter((v) => typeof v === 'number')).toEqual([272_000, 272_000, 328_600, 328_600, expect.any(Number), expect.any(Number)]);
+    const b5110 = rows.find((r) => r[0] === '5110')!;
+    expect(b5110.slice(2)).toEqual([45_000, null, 25_000, 64_200, 5_800, null]);
+  });
+
+  test('account book, chessboard and monthly summary sheets', async () => {
+    const doc = januarySample();
+    const book = values((await buildRegisterWorkbook({ kind: 'book', account: '5110', month: 1, unit: 'ming' }, doc, (s) => s)).worksheets[0]);
+    expect(book.find((r) => r[2] === 'T/t №101')!.slice(4)).toEqual([40_000, '6010', '5110', 5_000, null]);
+    const chess = values((await buildRegisterWorkbook({ kind: 'chess', month: 1, unit: 'ming' }, doc, (s) => s)).worksheets[0]);
+    expect(chess.flat()).toContain('✓ Balans aylanmasiga teng');
+    const monthly = values((await buildRegisterWorkbook({ kind: 'monthly', account: '5110', unit: 'ming' }, doc, (s) => s)).worksheets[0]);
+    expect(monthly.find((r) => r[0] === 'Yanvar')!.filter((v) => v !== null)).toEqual(['Yanvar', 25_000, 25_000, 64_200, 5_800]);
   });
 });

@@ -311,3 +311,48 @@ table.oform { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 /* ---- picking rows to delete together ---- */
 .grid th.pick, .grid td.pick { width: 34px; padding-left: 8px; padding-right: 4px; }
 .grid tr.picked td { background: #fff6e8; }
+
+/* ---- registers: journal, account book, chessboard, monthly summary, summary statement (sample layout) ---- */
+.register { --reg-navy: #1f3864; --reg-nums: #dce6f2; --reg-cream: #fffaea; --reg-line: #b7c3d4; --reg-total: #eceff4; }
+.reg-head { text-align: center; color: var(--reg-navy); margin: 4px 0 14px; line-height: 1.35; }
+.reg-company { font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: 0.3px; }
+.reg-title { font-weight: 700; font-size: 15px; }
+.reg-title.big { font-size: 17px; letter-spacing: 1px; }
+.reg-period { font-weight: 700; font-size: 15px; }
+.reg-checks { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 650; margin: -6px 0 10px; }
+.reg-checks .ok { color: var(--ok); }
+.reg-checks .bad { color: var(--err); }
+.reg-select { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; margin-bottom: 12px; }
+.reg-select label { font-weight: 700; color: #8a6d00; font-size: 13px; }
+.reg-select .input, .reg-select select { background: #ffe8a3; border-color: #d9b44a; font-weight: 650; color: var(--reg-navy); max-width: 360px; }
+table.reg { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.reg th, .reg td { border: 1px solid var(--reg-line); padding: 4px 6px; }
+.reg thead th { background: var(--reg-navy); color: #fff; font-weight: 650; text-align: center; vertical-align: middle; font-size: 12.5px; }
+.reg thead tr.nums th { background: var(--reg-nums); color: var(--reg-navy); font-weight: 700; font-size: 11.5px; padding: 3px; }
+.reg td.r, .reg td.num { text-align: right; white-space: nowrap; }
+.reg td.code, .reg td.c { text-align: center; white-space: nowrap; }
+.reg tr.total td { background: var(--reg-total); font-weight: 700; color: var(--reg-navy); }
+.reg tr.total td.lbl { text-align: left; }
+.reg tbody tr:nth-child(even) td.zebra { background: #f6f8fb; }
+.reg td.bal { font-weight: 700; color: var(--reg-navy); }
+.reg .neg { color: var(--err); }
+/* journal grid: cells type like a spreadsheet */
+.journal-grid td { padding: 0; background: var(--reg-cream); }
+.journal-grid td.pick, .journal-grid td.n, .journal-grid td.del { background: #fff; text-align: center; padding: 2px 4px; }
+.journal-grid td.n { color: var(--muted); font-size: 12.5px; text-align: right; padding-right: 6px; white-space: nowrap; }
+.journal-grid .cell { width: 100%; border: 0; background: transparent; padding: 6px 7px; font: inherit; color: var(--text); outline: none; min-width: 0; }
+.journal-grid .cell.num { text-align: right; }
+.journal-grid .cell.code { text-align: center; font-weight: 650; }
+.journal-grid td.debit .cell { color: var(--dt); }
+.journal-grid td.credit .cell { color: var(--kt); }
+.journal-grid .cell:focus { background: #fff; box-shadow: inset 0 0 0 2px var(--brand-2); }
+.journal-grid .cell.bad { background: var(--err-soft); box-shadow: inset 0 0 0 2px var(--err); }
+.journal-grid td.unknown { background: #fff0d6; }
+.journal-grid td.outside .cell { color: var(--err); }
+.journal-grid tr.picked td { background: #fff1dc; }
+.journal-grid tr.draft td { background: #fff; border-top: 2px solid var(--reg-navy); }
+.journal-grid tr.draft .cell::placeholder { color: #b6bfca; }
+.journal-grid .auto-mark { display: inline-block; margin-left: 4px; font-size: 10px; font-weight: 700; color: var(--brand-2); background: var(--brand-soft); border-radius: 4px; padding: 0 4px; vertical-align: 1px; cursor: help; }
+.journal-grid .icon-btn.add { color: var(--brand-2); font-weight: 800; font-size: 16px; }
+.journal-grid td.tax-cell { background: #fff; padding: 4px 6px; }
+.grid-foot { margin-top: 8px; min-height: 18px; }
