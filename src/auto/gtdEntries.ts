@@ -13,7 +13,7 @@ export function gtdEntries(gtd: GtdItem[], rates: RateBook): Gen {
 
   for (const [no, items] of groups) {
     const first = items[0];
-    const base = { date: first.date, text: `GTD № ${no} — ${first.sender}` };
+    const base = { date: first.date, text: `GTD № ${no} — ${first.sender}`, doc: `GTD №${no}` };
     const value = items.reduce((s, g) => s + (g.invoiceValue ?? 0), 0);
     const ccy = first.currency ? ccyAlpha(first.currency) : '';
     if (!items.some((g) => g.invoiceValue !== null && g.invoiceValue !== undefined)) {

@@ -53,7 +53,7 @@ export function monthEndDrafts(entries: ResolvedEntry[], rates: RateBook, codeOf
       for (const vin of vins) {
         const off = Math.min(net.get(vin) ?? 0, -(net.get(vout) ?? 0));
         if (off <= 0) continue;
-        drafts.push({ src: `vat:${ym}:${vin}`, date: end, text: `QQS hisobga olindi (${ym})`, debit: { expr: vout }, credit: { expr: vin }, amount: off });
+        drafts.push({ src: `vat:${ym}:${vin}`, date: end, doc: 'Hisob-kitob', text: `QQS hisobga olindi (${ym})`, debit: { expr: vout }, credit: { expr: vin }, amount: off });
         add(vin, -off);
         add(vout, off);
       }
@@ -72,7 +72,7 @@ export function monthEndDrafts(entries: ResolvedEntry[], rates: RateBook, codeOf
       const rate = found.rate;
       const d = toTiyin(r.bal, rate) - (net.get(r.code) ?? 0);
       if (Math.abs(d) < 100) continue;
-      const base = { src: `reval:${r.code}:${r.ccy}:${ym}`, date: end, text: `Valyuta qayta baholandi: ${r.code} (${r.ccy}, ${ym})`, amount: Math.abs(d) };
+      const base = { src: `reval:${r.code}:${r.ccy}:${ym}`, date: end, doc: 'Hisob-kitob', text: `Valyuta qayta baholandi: ${r.code} (${r.ccy}, ${ym})`, amount: Math.abs(d) };
       drafts.push(d > 0 ? { ...base, debit: { expr: r.code }, credit: { expr: '9540' } } : { ...base, debit: { expr: '9620' }, credit: { expr: r.code } });
       add(r.code, d);
     }

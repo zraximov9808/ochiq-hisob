@@ -79,7 +79,7 @@ export function resolveDrafts(
       warnings.push({ kind: 'bad-expr', text: `Hisobvaraq noto‘g‘ri yoki rejada yo‘q: “${bad}” (${d.text})`, ref: d.src, amount: d.amount });
       continue;
     }
-    const e: ResolvedEntry = { id: `a:${d.src}`, date: d.date, text: d.text, debit, credit, amount: d.amount, auto: { src: d.src } };
+    const e: ResolvedEntry = { id: `a:${d.src}`, date: d.date, text: d.text, ...(d.doc ? { doc: d.doc } : {}), debit, credit, amount: d.amount, auto: { src: d.src } };
     if (d.nonDeductible) e.tax = { ...suggestTax(e), nonDeductible: true, manual: true };
     if (d.fx) {
       e.fx = d.fx;

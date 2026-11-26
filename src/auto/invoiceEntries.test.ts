@@ -82,3 +82,12 @@ test('GTD without value columns or rate gives a warning instead of entries', () 
   expect(noRate.drafts).toEqual([]);
   expect(noRate.needRates).toEqual([{ ccy: 'USD', date: '2026-07-06' }]);
 });
+
+test('entries carry their source document: ESF number, GTD number', () => {
+  const g = run([invoice('s1', '2026-07-03', true, [item('Унитаз', 5, 1000, 120)], { docNo: '111' })]);
+  expect(g.drafts.length).toBeGreaterThan(0);
+  expect(g.drafts.every((d) => d.doc === 'ESF №111')).toBe(true);
+  const gt = gtdEntries([gtdItem('00042', '1', 'X', { invoiceValue: 100, duty: 5 })], {});
+  expect(gt.drafts.length).toBeGreaterThan(0);
+  expect(gt.drafts.every((d) => d.doc === 'GTD №00042')).toBe(true);
+});

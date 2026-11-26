@@ -39,6 +39,19 @@ describe('parseJournalRows', () => {
   });
 });
 
+test('reads the source document column', () => {
+  const r = parseJournalRows([
+    ['T/r', 'Sana', 'Boshlang‘ich hisob hujjatining nomi va raqami', 'Operatsiyaning mazmuni', 'Summa', 'Debet', 'Kredit'],
+    [1, '03.01.2026', 'T/t №101', 'Mol yetkazib beruvchiga to‘lov', '40 000 000', '6010', '5110'],
+    [2, '05.01.2026', '', 'Tovar keldi', 60000000, 2910, 6010],
+  ]);
+  expect(r.errors).toEqual([]);
+  expect(r.entries.map((e) => [e.doc, e.text, e.debit])).toEqual([
+    ['T/t №101', 'Mol yetkazib beruvchiga to‘lov', '6010'],
+    [undefined, 'Tovar keldi', '2910'],
+  ]);
+});
+
 describe('parseOpeningRows', () => {
   test('reads account, debit and credit balances', () => {
     const r = parseOpeningRows([

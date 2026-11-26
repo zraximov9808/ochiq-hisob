@@ -6,6 +6,9 @@ import {
 import { rateInfo, toTiyin } from './rates';
 import type { AccountRef, AutoDraft, AutoSettings, AutoWarning, Gen, RateBook, RateNeed } from './types';
 
+/** A bank entry's source document: the payment order number when the statement has it. */
+const bankDoc = (no: string | undefined) => (no?.trim() ? `T/t №${no.trim()}` : 'Bank ko‘chirmasi');
+
 const CAPITAL_TYPE = "Ustav fondiga hissa (ta'sischidan)";
 const UNKNOWN_IN = '6990[Aniqlanmagan tushumlar]';
 const UNKNOWN_OUT = '4890[Aniqlanmagan to‘lovlar]';
@@ -42,7 +45,7 @@ function pairTransits(drafts: AutoDraft[], blocked: Set<string>): AutoDraft[] {
       const diff = dr[i].amount - cr[i].amount;
       if (!diff) continue;
       const later = byDate(dr[i], cr[i]) > 0 ? dr[i] : cr[i];
-      const base = { src: `pair:${later.src.replace(/^bank:/, '')}`, date: later.date, amount: Math.abs(diff) };
+      const base = { src: `pair:${later.src.replace(/^bank:/, '')}`, date: later.date, doc: 'Bank ko‘chirmasi', amount: Math.abs(diff) };
       out.push(
         diff > 0
           ? { ...base, text: 'Valyuta operatsiyasi bo‘yicha farq (zarar)', debit: { expr: OTHER_EXPENSE }, credit: { expr: t } }
@@ -117,6 +120,7 @@ export function bankEntries(a: Analysis, s: AutoSettings, rates: RateBook): Gen 
       src: `bank:${o.id}`,
       date,
       text: `${o.type} — ${o.korrName || o.purpose.slice(0, 60)}`,
+      doc: bankDoc(o.docNo),
       debit: isIn ? bankRef : other,
       credit: isIn ? other : bankRef,
       amount,
@@ -127,7 +131,7 @@ export function bankEntries(a: Analysis, s: AutoSettings, rates: RateBook): Gen 
 
     if (o.type === CAPITAL_TYPE && s.declareCapital && other.expr === '4610.*') {
       capital += amount;
-      drafts.push({ src: `bank:${o.id}:capital`, date, text: `Ustav kapitaliga ulush (e’lon) — ${o.korrName}`, debit: { expr: '4610.*', party }, credit: { expr: '8330' }, amount });
+      drafts.push({ src: `bank:${o.id}:capital`, date, doc: bankDoc(o.docNo), text: `Ustav kapitaliga ulush (e’lon) — ${o.korrName}`, debit: { expr: '4610.*', party }, credit: { expr: '8330' }, amount });
     }
   }
 

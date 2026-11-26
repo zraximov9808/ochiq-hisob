@@ -7,6 +7,7 @@ export type Cell = unknown;
 export interface ParsedEntry {
   date: string;
   text: string;
+  doc?: string;
   debit: string;
   credit: string;
   amount: number;
@@ -54,7 +55,7 @@ const JOURNAL = {
 };
 
 export function parseJournalRows(rows: Cell[][]): { entries: ParsedEntry[]; errors: string[] } {
-  const head = findHeader(rows, JOURNAL, { text: /(mazmun|мазмун|izoh|tavsif|содержание|описание)/ });
+  const head = findHeader(rows, JOURNAL, { text: /(mazmun|мазмун|izoh|tavsif|содержание|описание)/, doc: /(hujjat|ҳужжат|хужжат|документ)/ });
   if (!head) return { entries: [], errors: ['Ustun sarlavhalari topilmadi: Sana, Debet, Kredit, Summa (va ixtiyoriy Mazmun).'] };
   const entries: ParsedEntry[] = [];
   const errors: string[] = [];
@@ -70,7 +71,8 @@ export function parseJournalRows(rows: Cell[][]): { entries: ParsedEntry[]; erro
       continue;
     }
     const text = head.cols.text !== undefined ? String(row[head.cols.text] ?? '').trim() : '';
-    entries.push({ date, text, debit, credit, amount });
+    const doc = head.cols.doc !== undefined ? String(row[head.cols.doc] ?? '').trim() : '';
+    entries.push({ date, text, ...(doc ? { doc } : {}), debit, credit, amount });
   }
   return { entries, errors };
 }

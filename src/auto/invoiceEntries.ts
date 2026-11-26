@@ -83,7 +83,7 @@ export function invoiceEntries(invoices: Invoice[], o: InvoiceEntryOptions): Gen
     }
 
     const counter = { expr: sale ? '4010.*' : '6010.*', party };
-    const base = { date: inv.date, text: `Faktura № ${inv.docNo} — ${party.name}` };
+    const base = { date: inv.date, text: `Faktura № ${inv.docNo} — ${party.name}`, doc: `ESF №${inv.docNo}` };
     const add = (part: string, amount: number, debit: AutoDraft['debit'], credit: AutoDraft['credit']) => {
       if (amount > 0) drafts.push({ ...base, src: `inv:${inv.id}:${part}`, debit, credit, amount });
     };

@@ -24,6 +24,8 @@ export interface AutoDraft {
   debit: AccountRef;
   credit: AccountRef;
   amount: number;
+  /** Source document shown in the journal ("ESF №111", "Bank ko‘chirmasi"). */
+  doc?: string;
   /** Amount in foreign currency (minor units) for the sides marked `fx`. */
   fx?: { ccy: string; amount: number };
   /** Not deductible for profit tax (penalties, gifts). */
