@@ -70,6 +70,22 @@ describe('registers on the January sample', () => {
     expect(c.credits).toContain('0230');
   });
 
+  test('off-balance entries stay out of the chessboard, which then agrees with the statement', () => {
+    const doc = sample();
+    doc.entries.push(e('2026-01-29', 'Dalolatnoma', 'Komissiyaga tovar qabul qilindi', 50_000, '004', '000'));
+    const c = chessboard(doc, jan.from, jan.to);
+    expect(c.total).toBe(328_600 * K);
+    expect(c.debits).not.toContain('004');
+    expect(c.matchesLedger).toBe(true);
+    expect(c.offBalance).toBe(50_000 * K);
+  });
+
+  test('the chessboard check fails when an entry mixes a balance and an off-balance account', () => {
+    const doc = sample();
+    doc.entries.push(e('2026-01-29', '', 'Xato provodka', 10, '001', '5110'));
+    expect(chessboard(doc, jan.from, jan.to).matchesLedger).toBe(false);
+  });
+
   test('monthly summary of 5110: January 25 000 from 4010, credit 64 200, closing 5 800', () => {
     const m = monthlySummary(sample(), '5110');
     expect(m.opening).toBe(45_000 * K);

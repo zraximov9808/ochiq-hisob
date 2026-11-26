@@ -2,7 +2,8 @@ import type { Doc, Entry } from '../engine/types';
 import { tr } from '../i18n/useT';
 import { downloadBlob } from '../store/fileIO';
 import { getState } from '../store/store';
-import { buildRegisterWorkbook, MONTH_NAMES, type RegisterOpts } from './registerWorkbook';
+import { MONTH_NAMES, type RegisterOpts } from '../engine/registers';
+import { buildRegisterWorkbook } from './registerWorkbook';
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const T = (s: string) => tr(s, getState().ui.script);

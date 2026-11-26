@@ -1,7 +1,8 @@
-import { synthetic } from './accounts';
-import { buildLedger, yearEntries } from './ledger';
+import { isOffBalance, synthetic } from './accounts';
+import { yearEntries } from './ledger';
 import { periodRange, type Quarter } from './period';
-import type { TrialBalance } from './trialBalance';
+import { trialBalanceFor, type TrialBalance } from './trialBalance';
+import type { Unit } from './money';
 import type { Doc, Entry } from './types';
 
 /** A register's period: one month, or a cumulative quarter (I chorak, yarim yil, 9 oy, yillik). */
@@ -89,8 +90,10 @@ export interface Chessboard {
   rowTotal(debit: string): number;
   colTotal(credit: string): number;
   total: number;
-  /** The table adds up to the ledger's turnover for the period. */
+  /** The table's total equals the summary statement's debit and credit turnover for the period. */
   matchesLedger: boolean;
+  /** Entries on off-balance accounts (001–014…), which the table and the statement's totals leave out. */
+  offBalance: number;
 }
 
 /** Schyotlar korrespondensiyasi (shaxmatka): turnover between 4-digit accounts in the period. */
@@ -99,8 +102,13 @@ export function chessboard(doc: Doc, from: string, to: string): Chessboard {
   const rows = new Map<string, number>();
   const cols = new Map<string, number>();
   let total = 0;
+  let offBalance = 0;
   for (const e of yearEntries(doc, to)) {
     if (e.date < from) continue;
+    if (isOffBalance(e.debit) || isOffBalance(e.credit)) {
+      offBalance += e.amount;
+      continue;
+    }
     const d = synthetic(e.debit);
     const c = synthetic(e.credit);
     cells.set(`${d}|${c}`, (cells.get(`${d}|${c}`) ?? 0) + e.amount);
@@ -108,8 +116,8 @@ export function chessboard(doc: Doc, from: string, to: string): Chessboard {
     cols.set(c, (cols.get(c) ?? 0) + e.amount);
     total += e.amount;
   }
-  let ledgerDr = 0;
-  for (const r of buildLedger(doc, from, to).values()) ledgerDr += r.dr;
+  // an entry pairing a balance account with an off-balance one shows up here as a difference
+  const tb = trialBalanceFor(doc, from, to).totals;
   return {
     debits: [...rows.keys()].sort(),
     credits: [...cols.keys()].sort(),
@@ -117,7 +125,8 @@ export function chessboard(doc: Doc, from: string, to: string): Chessboard {
     rowTotal: (d) => rows.get(d) ?? 0,
     colTotal: (c) => cols.get(c) ?? 0,
     total,
-    matchesLedger: ledgerDr === total,
+    matchesLedger: tb.dr === total && tb.cr === total,
+    offBalance,
   };
 }
 
@@ -188,4 +197,36 @@ export function monthlySummary(doc: Doc, account: string): MonthlySummary {
 export function statementChecks(tb: TrialBalance): { opening: boolean; turnover: boolean; closing: boolean } {
   const t = tb.totals;
   return { opening: t.openDr === t.openCr, turnover: t.dr === t.cr, closing: t.closeDr === t.closeCr };
+}
+
+// ---- register options, shared by the pages and the Excel export (no ExcelJS here) ----
+
+export type RegisterKind = 'journal' | 'book' | 'chess' | 'monthly' | 'statement';
+
+export interface RegisterOpts {
+  kind: RegisterKind;
+  /** 1–12 for one month; otherwise `quarter` (cumulative), else the whole year. */
+  month?: number;
+  quarter?: Quarter;
+  /** Account of the book and of the monthly summary. */
+  account?: string;
+  /** Registers other than the journal: thousands of so'm or so'm (the journal is always in so'm). */
+  unit?: Unit;
+  /** Summary statement: show subaccounts under their account. */
+  subs?: boolean;
+  /** Journal: the rows as shown (filtered); all entries of the period otherwise. */
+  rows?: Entry[];
+}
+
+export const MONTH_NAMES = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
+const QUARTER_NAME: Record<Quarter, string> = { 1: 'I chorak', 2: 'yarim yil', 3: '9 oy', 4: 'yillik' };
+
+export function periodSel(o: RegisterOpts): PeriodSel {
+  return o.month ? { kind: 'month', month: o.month } : { kind: 'quarter', quarter: o.quarter ?? 4 };
+}
+
+/** "2026 yil yanvar oyi uchun", "2026 yil, 9 oy". */
+export function periodLabel(year: number, o: RegisterOpts): string {
+  if (o.month) return `${year} yil ${MONTH_NAMES[o.month - 1].toLowerCase()} oyi uchun`;
+  return `${year} yil, ${QUARTER_NAME[o.quarter ?? 4]}`;
 }

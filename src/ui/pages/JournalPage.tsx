@@ -3,6 +3,7 @@ import { editedEntry, removeEntries } from '../../auto/apply';
 import { isKnownAccount } from '../../engine/accounts';
 import { formatAmount } from '../../engine/money';
 import { formatDate } from '../../engine/period';
+import { MONTH_NAMES } from '../../engine/registers';
 import { sampleDoc } from '../../engine/sample';
 import type { TaxTag } from '../../engine/types';
 import { uid } from '../../engine/uid';
@@ -11,7 +12,7 @@ import { actions, useApp } from '../../store/store';
 import { AccountInput, AmountInput, Modal, PageHead, toast } from '../components/common';
 import { JournalGrid } from '../journal/JournalGrid';
 
-export const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
+const MONTHS = MONTH_NAMES.map((m) => m.toLowerCase());
 
 function defaultDate(year: number, month: number): string {
   if (month) return `${year}-${String(month).padStart(2, '0')}-01`;

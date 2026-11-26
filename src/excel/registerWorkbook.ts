@@ -1,32 +1,15 @@
 import ExcelJS from 'exceljs';
 import { accountName } from '../engine/accounts';
 import type { Unit } from '../engine/money';
-import { formatDate, type Quarter } from '../engine/period';
-import { accountBook, chessboard, monthlySummary, periodDates, statementChecks, type PeriodSel } from '../engine/registers';
+import { formatDate } from '../engine/period';
+import { accountBook, chessboard, MONTH_NAMES, monthlySummary, periodDates, periodLabel, periodSel, statementChecks, type RegisterOpts } from '../engine/registers';
+
 import { trialBalanceFor } from '../engine/trialBalance';
-import type { Doc, Entry } from '../engine/types';
+import type { Doc } from '../engine/types';
+
+export { MONTH_NAMES, periodLabel, type RegisterKind, type RegisterOpts } from '../engine/registers';
 
 export type Tr = (s: string) => string;
-export type RegisterKind = 'journal' | 'book' | 'chess' | 'monthly' | 'statement';
-
-export interface RegisterOpts {
-  kind: RegisterKind;
-  /** 1–12 for one month; otherwise `quarter` (cumulative), else the whole year. */
-  month?: number;
-  quarter?: Quarter;
-  /** Account of the book and of the monthly summary. */
-  account?: string;
-  /** Registers other than the journal: thousands of so'm or so'm (the journal is always in so'm). */
-  unit?: Unit;
-  /** Summary statement: show subaccounts under their account. */
-  subs?: boolean;
-  /** Journal: the rows as shown (filtered); all entries of the period otherwise. */
-  rows?: Entry[];
-}
-
-export const MONTH_NAMES = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
-const QUARTER_NAME: Record<Quarter, string> = { 1: 'I chorak', 2: 'yarim yil', 3: '9 oy', 4: 'yillik' };
-
 const NAVY = 'FF1F3864';
 const NUMS = 'FFDCE6F2';
 const CREAM = 'FFFFF8E5';
@@ -34,16 +17,6 @@ const TOTAL = 'FFE7E9EE';
 const thin = { style: 'thin' as const, color: { argb: 'FF9AA9BF' } };
 const border = { top: thin, left: thin, bottom: thin, right: thin };
 const fill = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb } });
-
-export function periodSel(o: RegisterOpts): PeriodSel {
-  return o.month ? { kind: 'month', month: o.month } : { kind: 'quarter', quarter: o.quarter ?? 4 };
-}
-
-/** "2026 yil yanvar oyi uchun", "2026 yil, 9 oy". */
-export function periodLabel(year: number, o: RegisterOpts): string {
-  if (o.month) return `${year} yil ${MONTH_NAMES[o.month - 1].toLowerCase()} oyi uchun`;
-  return `${year} yil, ${QUARTER_NAME[o.quarter ?? 4]}`;
-}
 
 /** A money value as written in the sheet: so'm with tiyin, or thousands with one decimal; zero is left blank. */
 const money = (tiyin: number, unit: Unit, blankZero = true): number | null => {

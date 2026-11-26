@@ -2,10 +2,10 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { accountName, synthetic } from '../../engine/accounts';
 import type { Unit } from '../../engine/money';
 import { formatDate, type Quarter } from '../../engine/period';
-import { accountBook, chessboard, monthlySummary, periodDates, statementChecks } from '../../engine/registers';
+import { accountBook, chessboard, MONTH_NAMES, monthlySummary, periodDates, periodLabel, statementChecks, type RegisterKind, type RegisterOpts } from '../../engine/registers';
 import { trialBalanceFor } from '../../engine/trialBalance';
 import type { Doc } from '../../engine/types';
-import { MONTH_NAMES, periodLabel, type RegisterKind, type RegisterOpts } from '../../excel/registerWorkbook';
+
 import { useT } from '../../i18n/useT';
 import { useApp } from '../../store/store';
 import { PageHead, toast } from '../components/common';
