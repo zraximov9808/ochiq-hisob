@@ -23,6 +23,7 @@ Bepul web ilova: buxgalter faqat provodkalarni kiritadi, ilova esa bir vaqtda qu
 - Excel: har bir shakl ilovalari bilan bitta kitob (har ilova alohida varaq, shablondagi kabi sarlavhalar), barcha hisobotlar kitobi, jurnal/qoldiqlarni import qilish
 - Lotin / Кирилл, ming so‘m / so‘m, Ctrl+Z / Ctrl+Y / Ctrl+S
 - Server yo‘q: ma’lumotlar faqat brauzerda va foydalanuvchining `.ohisob` faylida. Birinchi ochilgandan keyin internetsiz ishlaydi.
+- Tashrif statistikasi: faqat Vercel’dagi saytda (ochiq-hisob.vercel.app), Vercel Web Analytics orqali, cookie’siz va anonim. Faqat sahifa manzili (so‘rov qismisiz) va qaysi saytdan kelingani yuboriladi; davlat, qurilma va brauzer turini Vercel so‘rovning o‘zidan aniqlaydi. Kiritilgan provodkalar, korxona nomi, STIR va summalar yuborilmaydi. GitHub Pages’dagi nusxa va lokal ishga tushirishda statistika kodi yuklanmaydi.
 
 ## Bank vipiska bo‘limi
 
