@@ -356,3 +356,15 @@ table.reg { border-collapse: collapse; width: 100%; font-size: 13px; font-varian
 .journal-grid .icon-btn.add { color: var(--brand-2); font-weight: 800; font-size: 16px; }
 .journal-grid td.tax-cell { background: #fff; padding: 4px 6px; }
 .grid-foot { margin-top: 8px; min-height: 18px; }
+
+.reg thead tr.total-top th { background: var(--reg-total); color: var(--reg-navy); font-weight: 800; }
+.reg thead tr.total-top th.r { text-align: right; }
+.reg tr.sub td:nth-child(2) { padding-left: 22px; color: var(--muted); }
+.reg td.code-b { font-weight: 700; color: var(--reg-navy); }
+.reg.chess th.name { font-weight: 500; font-size: 11px; min-width: 92px; line-height: 1.25; }
+.reg.chess td.name { font-size: 12px; min-width: 220px; }
+.reg.monthly td.month { font-weight: 700; color: var(--reg-navy); background: #eef2f8; }
+.reg-signs { display: grid; gap: 18px; margin: 26px 0 6px 40px; font-family: Georgia, serif; }
+.reg-signs div { display: flex; gap: 34px; align-items: flex-end; }
+.reg-signs div > span:first-child { width: 110px; font-size: 15px; }
+.reg-signs .line { border-top: 1px solid var(--text); min-width: 170px; text-align: center; font-size: 12.5px; padding-top: 3px; margin-top: 18px; }

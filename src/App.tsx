@@ -13,7 +13,8 @@ import { ChecksPanel, SideNav, TopBar } from './ui/components/Shell';
 import { JournalPage } from './ui/pages/JournalPage';
 import { OpeningPage } from './ui/pages/OpeningPage';
 import { HelpPage, SettingsPage } from './ui/pages/OtherPages';
-import { BalancePage, IncomePage, TaxPage, TrialBalancePage } from './ui/pages/ReportPages';
+import { BalancePage, IncomePage, TaxPage } from './ui/pages/ReportPages';
+import { RegistersPage } from './ui/registers/RegistersPage';
 import { SubaccountsPage } from './ui/pages/SubaccountsPage';
 import { ChartPage } from './ui/pages/ChartPage';
 import { useAutoSync } from './ui/auto/useAutoSync';
@@ -117,8 +118,10 @@ export default function App() {
         return <IncomePage />;
       case 'tax':
         return <TaxPage />;
+      case 'registers':
+        return <RegistersPage key="registers" />;
       case 'trial':
-        return <TrialBalancePage />;
+        return <RegistersPage key="statement" initial="statement" />;
       case 'bank':
         return (
           <Suspense fallback={<div className="empty">{t('Yuklanmoqda…')}</div>}>

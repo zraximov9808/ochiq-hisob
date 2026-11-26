@@ -10,8 +10,10 @@ const NAMES = { journal: 'jurnal', book: 'kitob', chess: 'shaxmatka', monthly: '
 
 function fileName(doc: Doc, o: RegisterOpts): string {
   const company = doc.company.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'hisob';
-  const period = o.month ? MONTH_NAMES[o.month - 1].toLowerCase() : o.kind === 'monthly' ? String(doc.year) : `${doc.year}-${o.quarter ?? 4}`;
-  return [company, NAMES[o.kind], o.account, period].filter(Boolean).join('-') + '.xlsx';
+  // the monthly summary always covers the year; only the book and the monthly summary belong to one account
+  const period = o.kind === 'monthly' ? String(doc.year) : o.month ? MONTH_NAMES[o.month - 1].toLowerCase() : `${doc.year}-${o.quarter ?? 4}`;
+  const account = o.kind === 'book' || o.kind === 'monthly' ? o.account : undefined;
+  return [company, NAMES[o.kind], account, period].filter(Boolean).join('-') + '.xlsx';
 }
 
 /** Downloads one register in the sample layout. */
