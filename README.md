@@ -13,7 +13,9 @@ Bepul web ilova: buxgalter faqat provodkalarni kiritadi, ilova esa bir vaqtda qu
 - Hisobvaraqlar rejasi — 1C dagi 758 ta hisobvaraq (o‘zbekcha nomlar; kod, o‘zbekcha yoki ruscha nom bo‘yicha qidiruv); eski hujjatdagi rejada yo‘q kodlar jurnalda belgilanadi
 - Rasmiy shakllar soliq.uz ko‘rinishida: korxona kartochkasi, ustun raqamlari, `x` kataklar, jami satrlar formula bo‘yicha. Qiymatlar hisobdan avtomatik to‘ladi; oq katakka o‘z sonini yozish mumkin (↺ — avtomatik qiymatga qaytarish), qo‘lda yozilgani shu chorak va shu korxonada qoladi
 - Bir nechta korxona: yon panelda qo‘shish, almashish, nomini o‘zgartirish, o‘chirish; har korxonaning jurnali, sozlamalari va yuklangan fayllari alohida. `.ohisob` fayl STIR bo‘yicha o‘z korxonasiga ochiladi
-- Yil boshidagi qoldiqlar, provodkalar jurnali (jonli izoh: hisobvaraq nomi va hisobotdagi joyi)
+- Provodkalar jurnali — rasmiy jurnal ko‘rinishida (T/r, sana, boshlang‘ich hujjat nomi va raqami, mazmun, summa, debet, kredit) va Excel kabi kiritiladi: oxirgi qatorga yoziladi, Tab/Enter — keyingi katak, istalgan katak joyida tuzatiladi, Ctrl+Z katak ichidan ham ishlaydi; oy bo‘yicha ko‘rish va Excel’ga yuklash
+- Hisob registrlari: schyot bo‘yicha hisob kitobi (har qatordan keyin qoldiq), schyotlar korrespondensiyasi (shaxmatka), schyotning oylar bo‘yicha jamlanmasi, jamlanma qaydnoma (✓ boshlang‘ich / aylanma / oxirgi qoldiq teng, imzo bloki) — oy yoki chorak/yil bo‘yicha, har biri Excel’ga xuddi shu ko‘rinishda
+- Yil boshidagi qoldiqlar
 - Har bir provodka uchun foyda solig‘i satri avtomatik tanlanadi, “chegirilmaydi” belgisi (jarima, xayriya…)
 - Subschyotlar (6010.05), kontragent STIR, solishtirish dalolatnomasi (Excel)
 - Aylanma-saldo qaydnomasi, satrni bosib manbasini ko‘rish
